@@ -1,98 +1,372 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { db } from "@/lib/database/db";
+import {
+  formatBalance,
+  getBalanceStatus,
+  getDayName,
+} from "@/lib/utils/formatters";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type DailyRecord = {
+  id: string;
+  date: string;
+  weightKg: number | null;
+  systolic: number | null;
+  diastolic: number | null;
+  globalBalance: number;
+  plannedExchanges: number | null;
+  urineMl: number | null;
+  //temperature: number | null;
+};
 
-export default function HomeScreen() {
+type LastExchange = {
+  drainAmount: number | null;
+  fillAmount: number | null;
+  partialBalance: number | null;
+  appearance: string | null;
+};
+
+export default function DashboardScreen() {
+  const [record, setRecord] = useState<DailyRecord | null>(null);
+  const [exchangeCount, setExchangeCount] = useState(0);
+  const [lastExchange, setLastExchange] = useState<LastExchange | null>(null);
+
+  const loadDashboard = () => {
+    const lastDay = db.getFirstSync<DailyRecord>(`
+      SELECT *
+      FROM daily_records
+      ORDER BY id DESC
+      LIMIT 1
+    `);
+
+    setRecord(lastDay ?? null);
+
+    if (!lastDay) {
+      setExchangeCount(0);
+      setLastExchange(null);
+      return;
+    }
+
+    const countResult = db.getFirstSync<{ total: number }>(
+      `SELECT COUNT(*) as total
+       FROM exchanges
+       WHERE dailyRecordId = ?`,
+      [lastDay.id],
+    );
+
+    setExchangeCount(countResult?.total ?? 0);
+
+    const lastExchangeResult = db.getFirstSync<LastExchange>(
+      `SELECT drainAmount, fillAmount, partialBalance, appearance
+       FROM exchanges
+       WHERE dailyRecordId = ?
+       ORDER BY exchangeNumber DESC
+       LIMIT 1`,
+      [lastDay.id],
+    );
+
+    setLastExchange(lastExchangeResult ?? null);
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, []),
+  );
+
+  if (!record) {
+    return (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.title}>Control DP</Text>
+        <Text style={styles.emptyText}>Aún no hay registros.</Text>
+
+        <Pressable
+          style={styles.button}
+          onPress={() => router.push("/new-day")}
+        >
+          <Text style={styles.buttonText}>Crear primer día</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const planned = record.plannedExchanges ?? 4;
+  const isCompleted = exchangeCount >= planned;
+
+  const progressPercent = planned > 0 ? exchangeCount / planned : 0;
+
+  const progressBlocks = Array.from({ length: planned }, (_, index) =>
+    index < exchangeCount ? "■" : "□",
+  );
+
+  const balanceStatus = getBalanceStatus(record.globalBalance);
+
+  const alerts: string[] = [];
+
+  if (record.globalBalance >= 1000) {
+    alerts.push("🔴 Retención acumulada importante.");
+  }
+
+  const appearance = lastExchange?.appearance?.toLowerCase();
+
+  if (appearance === "turbio") {
+    alerts.push("🔴 Líquido turbio. Contacte a nefrología.");
+  }
+
+  if (appearance === "hemático" || appearance === "hematico") {
+    alerts.push("🔴 Drenado hemático. Regístrelo y avise si persiste.");
+  }
+
+  if ((record.urineMl ?? 0) > 0 && (record.urineMl ?? 0) < 300) {
+    alerts.push("🟡 Orina baja registrada.");
+  }
+
+  if (!isCompleted) {
+    alerts.push("🟡 Tratamiento pendiente.");
+  } else {
+    alerts.push("🟢 Tratamiento completado.");
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Control DP</Text>
+      <Text style={styles.subtitle}>Dashboard clínico</Text>
+      {alerts.map((alert, index) => (
+        <View key={index} style={styles.alertCard}>
+          <Text style={styles.alertText}>{alert}</Text>
+        </View>
+      ))}
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <View style={styles.mainCard}>
+        <Text style={styles.cardLabel}>Último día registrado</Text>
+        <Text style={styles.date}>{record.date}</Text>
+        <Text style={styles.dayName}>{getDayName(record.date)}</Text>
+
+        <Text style={styles.cardLabel}>Balance global</Text>
+        <Text style={styles.globalBalance}>
+          {formatBalance(record.globalBalance)}
+        </Text>
+        <Text style={[styles.balanceStatus, { color: balanceStatus.color }]}>
+          {balanceStatus.text}
+        </Text>
+      </View>
+
+      <View style={styles.progressCard}>
+        <Text style={styles.cardLabel}>Progreso del tratamiento</Text>
+        <Text style={styles.progressText}>{progressBlocks.join(" ")}</Text>
+        <Text style={styles.infoText}>
+          {exchangeCount} de {planned} baños registrados
+        </Text>
+      </View>
+
+      <View style={styles.grid}>
+        <View style={styles.smallCard}>
+          <Text style={styles.cardLabel}>Baños</Text>
+          <Text style={styles.cardValue}>
+            {exchangeCount}/{planned}
+          </Text>
+        </View>
+
+        <View style={styles.smallCard}>
+          <Text style={styles.cardLabel}>Peso</Text>
+          <Text style={styles.cardValue}>{record.weightKg ?? "-"} kg</Text>
+        </View>
+
+        <View style={styles.smallCard}>
+          <Text style={styles.cardLabel}>TA</Text>
+          <Text style={styles.cardValue}>
+            {record.systolic ?? "-"}/{record.diastolic ?? "-"}
+          </Text>
+        </View>
+
+        <View style={styles.smallCard}>
+          <Text style={styles.cardLabel}>Último drenado</Text>
+          <Text style={styles.cardValue}>
+            {lastExchange?.drainAmount ?? "-"} ml
+          </Text>
+        </View>
+
+        <View style={styles.smallCard}>
+          <Text style={styles.cardLabel}>Orina</Text>
+          <Text style={styles.cardValue}>{record.urineMl ?? "-"} ml</Text>
+        </View>
+
+        <View style={styles.infoCard}>
+          <Text style={styles.cardLabel}>Último intercambio</Text>
+          <Text style={styles.infoText}>
+            Entró: {lastExchange?.fillAmount ?? "-"} ml
+          </Text>
+          <Text style={styles.infoText}>
+            Balance:{" "}
+            {lastExchange ? formatBalance(lastExchange.partialBalance) : "-"}
+          </Text>
+          <Text style={styles.infoText}>
+            Aspecto: {lastExchange?.appearance ?? "-"}
+          </Text>
+        </View>
+
+        <Pressable
+          style={styles.button}
+          onPress={() => router.push(`/day-detail?id=${record.id}`)}
+        >
+          <Text style={styles.buttonText}>Ver detalle del día</Text>
+        </Pressable>
+
+        {!isCompleted && (
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() =>
+              router.push(`/add-exchange?dailyRecordId=${record.id}`)
+            }
+          >
+            <Text style={styles.secondaryButtonText}>
+              Registrar siguiente baño
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#F5F7FA",
+    padding: 20,
   },
-  stepContainer: {
-    gap: 8,
+  emptyContainer: {
+    flex: 1,
+    backgroundColor: "#F5F7FA",
+    padding: 20,
+    justifyContent: "center",
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: "#666",
+    marginBottom: 20,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#666",
+    marginBottom: 20,
+  },
+  mainCard: {
+    backgroundColor: "white",
+    borderRadius: 20,
+    padding: 22,
+    marginBottom: 16,
+  },
+  cardLabel: {
+    fontSize: 14,
+    color: "#666",
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  date: {
+    fontSize: 22,
+    fontWeight: "800",
+    marginBottom: 18,
+  },
+  globalBalance: {
+    fontSize: 44,
+    fontWeight: "900",
+    marginBottom: 10,
+  },
+  status: {
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 16,
+  },
+  smallCard: {
+    backgroundColor: "white",
+    borderRadius: 16,
+    padding: 16,
+    width: "48%",
+  },
+  cardValue: {
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  infoCard: {
+    backgroundColor: "white",
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+  },
+  infoText: {
+    fontSize: 16,
+    marginTop: 4,
+  },
+  button: {
+    backgroundColor: "#2563EB",
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  buttonText: {
+    color: "white",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  secondaryButton: {
+    backgroundColor: "white",
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "center",
+    marginBottom: 40,
+  },
+  secondaryButtonText: {
+    color: "#2563EB",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+  alertCard: {
+    backgroundColor: "#FFF7ED",
+    borderRadius: 12,
+    padding: 12,
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  alertText: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  balanceStatus: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#555",
+    marginBottom: 8,
+  },
+
+  progressCard: {
+    backgroundColor: "white",
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+  },
+
+  progressText: {
+    fontSize: 28,
+    fontWeight: "900",
+    letterSpacing: 3,
+    marginVertical: 8,
+  },
+  dayName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#666",
+    marginBottom: 18,
   },
 });
