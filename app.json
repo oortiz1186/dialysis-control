@@ -40,7 +40,15 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite seleccionar fotos de los resultados de tu cicladora para agregarlas al registro.",
+          "cameraPermission": "Permite usar la cámara para fotografiar los resultados de tu cicladora.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
