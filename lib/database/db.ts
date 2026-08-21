@@ -44,10 +44,13 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS automatic_sessions (
       id TEXT PRIMARY KEY NOT NULL,
       date TEXT NOT NULL,
+      machineModel TEXT DEFAULT 'Pacifica',
       startTime TEXT,
       endTime TEXT,
+      tpEst TEXT,
       totalDurationMinutes INTEGER,
       cycles INTEGER,
+      initialDrainMl INTEGER,
       totalFillMl INTEGER,
       totalDrainMl INTEGER,
       ultrafiltrationMl INTEGER,
@@ -61,6 +64,23 @@ export function initDatabase() {
       source TEXT DEFAULT 'manual',
       imageUri TEXT,
       createdAt TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS automatic_session_cycles (
+      id TEXT PRIMARY KEY NOT NULL,
+      sessionId TEXT NOT NULL,
+      cycleNumber INTEGER NOT NULL,
+      ufMl INTEGER,
+      createdAt TEXT NOT NULL,
+      FOREIGN KEY (sessionId) REFERENCES automatic_sessions(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS automatic_session_photos (
+      id TEXT PRIMARY KEY NOT NULL,
+      sessionId TEXT NOT NULL,
+      uri TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      FOREIGN KEY (sessionId) REFERENCES automatic_sessions(id)
     );
   `);
 
@@ -77,4 +97,8 @@ export function initDatabase() {
   );
   addColumnIfNotExists("daily_records", "urineMl", "INTEGER");
   addColumnIfNotExists("daily_records", "temperature", "REAL");
+
+  addColumnIfNotExists("automatic_sessions", "machineModel", "TEXT DEFAULT 'Pacifica'");
+  addColumnIfNotExists("automatic_sessions", "tpEst", "TEXT");
+  addColumnIfNotExists("automatic_sessions", "initialDrainMl", "INTEGER");
 }
