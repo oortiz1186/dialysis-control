@@ -11,6 +11,8 @@ npx expo start
 
 ## Build Android de prueba
 
+Después de traer los cambios de la rama ejecuta primero `npm install` para instalar `expo-image-picker` y actualizar el lockfile local. Después puedes generar el APK:
+
 ```bash
 eas build -p android --profile preview
 ```
@@ -33,5 +35,3 @@ La app incluye una primera versión del registro para cicladora Pacifica:
 - pantalla obligatoria de revisión antes de guardar.
 
 El reconocimiento automático de valores desde las fotografías queda desacoplado del guardado: cuando se conecte el analizador, únicamente rellenará la pantalla de revisión. El usuario deberá confirmar o corregir los datos antes de persistirlos en SQLite.
-
-> Después de actualizar esta rama ejecuta `npm install`, ya que la captura de fotografías utiliza `expo-image-picker`.
