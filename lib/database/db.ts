@@ -6,7 +6,7 @@ function addColumnIfNotExists(table: string, column: string, type: string) {
   try {
     db.execSync(`ALTER TABLE ${table} ADD COLUMN ${column} ${type};`);
   } catch {
-    // La columna ya existe, no hacemos nada
+    // La columna ya existe.
   }
 }
 
@@ -39,6 +39,28 @@ export function initDatabase() {
       partialBalance INTEGER,
       createdAt TEXT,
       FOREIGN KEY (dailyRecordId) REFERENCES daily_records(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS automatic_sessions (
+      id TEXT PRIMARY KEY NOT NULL,
+      date TEXT NOT NULL,
+      startTime TEXT,
+      endTime TEXT,
+      totalDurationMinutes INTEGER,
+      cycles INTEGER,
+      totalFillMl INTEGER,
+      totalDrainMl INTEGER,
+      ultrafiltrationMl INTEGER,
+      lastFillMl INTEGER,
+      concentration TEXT,
+      weightKg REAL,
+      systolic INTEGER,
+      diastolic INTEGER,
+      urineMl INTEGER,
+      observations TEXT,
+      source TEXT DEFAULT 'manual',
+      imageUri TEXT,
+      createdAt TEXT NOT NULL
     );
   `);
 
