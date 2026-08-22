@@ -112,3 +112,13 @@ export function initDatabase() {
   addColumnIfNotExists("automatic_session_photos", "takenAt", "TEXT");
   addColumnIfNotExists("automatic_session_photos", "dateSource", "TEXT");
 }
+
+export function resetAllData() {
+  db.withTransactionSync(() => {
+    db.runSync("DELETE FROM automatic_session_cycles");
+    db.runSync("DELETE FROM automatic_session_photos");
+    db.runSync("DELETE FROM automatic_sessions");
+    db.runSync("DELETE FROM exchanges");
+    db.runSync("DELETE FROM daily_records");
+  });
+}
