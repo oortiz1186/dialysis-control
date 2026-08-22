@@ -3,6 +3,7 @@ import { db } from "@/lib/database/db";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type AutomaticSession = {
   id: string;
@@ -66,134 +67,141 @@ export default function DashboardScreen() {
   const hasRecent = Boolean(automatic || manual);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.headerRow}>
-        <View style={styles.brandIcon}>
-          <Ionicons name="water" size={25} color="#FFFFFF" />
-        </View>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>Control DP</Text>
-          <Text style={styles.subtitle}>Tu registro diario, sin complicaciones</Text>
-        </View>
-      </View>
-
-      <Text style={styles.sectionEyebrow}>REGISTRAR</Text>
-
-      <Pressable style={styles.primaryAction} onPress={() => router.push("/automatic-dialysis")}>
-        <View style={styles.actionIconPrimary}>
-          <Ionicons name="camera" size={26} color="#FFFFFF" />
-        </View>
-        <View style={styles.actionTextWrap}>
-          <Text style={styles.primaryActionTitle}>Diálisis automática</Text>
-          <Text style={styles.primaryActionText}>Toma fotos de Pacifica o elige fotos anteriores</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
-      </Pressable>
-
-      <Pressable style={styles.secondaryAction} onPress={() => router.push("/(tabs)/new-day")}>
-        <View style={styles.actionIconSecondary}>
-          <Ionicons name="water-outline" size={25} color="#1D4ED8" />
-        </View>
-        <View style={styles.actionTextWrap}>
-          <Text style={styles.secondaryActionTitle}>Diálisis manual</Text>
-          <Text style={styles.secondaryActionText}>Crea el día y registra tus intercambios</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color="#64748B" />
-      </Pressable>
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Último registro</Text>
-        {hasRecent && (
-          <Pressable onPress={() => router.push("/(tabs)/history")}>
-            <Text style={styles.link}>Ver historial</Text>
-          </Pressable>
-        )}
-      </View>
-
-      {automatic ? (
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryTopRow}>
-            <View style={styles.summaryIcon}>
-              <Ionicons name="moon-outline" size={21} color="#1D4ED8" />
-            </View>
-            <View style={styles.summaryHeadingWrap}>
-              <Text style={styles.summaryType}>Automática · Pacifica</Text>
-              <Text style={styles.summaryDate}>
-                {autoStartDate === autoEndDate ? autoStartDate : `${autoStartDate} → ${autoEndDate}`}
-              </Text>
-            </View>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headerRow}>
+          <View style={styles.brandIcon}>
+            <Ionicons name="water" size={25} color="#FFFFFF" />
           </View>
-
-          <View style={styles.metricsRow}>
-            <View style={styles.metric}>
-              <Text style={styles.metricLabel}>UF total</Text>
-              <Text style={styles.metricValue}>
-                {automatic.ultrafiltrationMl ?? "—"}
-                {automatic.ultrafiltrationMl !== null && automatic.ultrafiltrationMl !== undefined ? " ml" : ""}
-              </Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Ciclos</Text>
-              <Text style={styles.metricValue}>{automatic.cycles ?? "—"}</Text>
-            </View>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>Control DP</Text>
+            <Text style={styles.subtitle}>Tu registro diario, sin complicaciones</Text>
           </View>
+        </View>
 
-          {(automatic.startTime || automatic.endTime) && (
-            <Text style={styles.timeText}>
-              {automatic.startTime || "—"} → {automatic.endTime || "—"}
-            </Text>
+        <Text style={styles.sectionEyebrow}>REGISTRAR</Text>
+
+        <Pressable style={styles.primaryAction} onPress={() => router.push("/automatic-dialysis")}>
+          <View style={styles.actionIconPrimary}>
+            <Ionicons name="camera" size={26} color="#FFFFFF" />
+          </View>
+          <View style={styles.actionTextWrap}>
+            <Text style={styles.primaryActionTitle}>Diálisis automática</Text>
+            <Text style={styles.primaryActionText}>Toma fotos de Pacifica o elige fotos anteriores</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+        </Pressable>
+
+        <Pressable style={styles.secondaryAction} onPress={() => router.push("/(tabs)/new-day")}>
+          <View style={styles.actionIconSecondary}>
+            <Ionicons name="water-outline" size={25} color="#1D4ED8" />
+          </View>
+          <View style={styles.actionTextWrap}>
+            <Text style={styles.secondaryActionTitle}>Diálisis manual</Text>
+            <Text style={styles.secondaryActionText}>Crea el día y registra tus intercambios</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color="#64748B" />
+        </Pressable>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Último registro</Text>
+          {hasRecent && (
+            <Pressable onPress={() => router.push("/(tabs)/history")}>
+              <Text style={styles.link}>Ver historial</Text>
+            </Pressable>
           )}
         </View>
-      ) : manual ? (
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryTopRow}>
-            <View style={styles.summaryIcon}>
-              <Ionicons name="water-outline" size={21} color="#1D4ED8" />
-            </View>
-            <View style={styles.summaryHeadingWrap}>
-              <Text style={styles.summaryType}>Diálisis manual</Text>
-              <Text style={styles.summaryDate}>{manual.date}</Text>
-            </View>
-          </View>
-          <View style={styles.metricsRow}>
-            <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Intercambios</Text>
-              <Text style={styles.metricValue}>{manualCount}/{manual.plannedExchanges ?? 4}</Text>
-            </View>
-            <View style={styles.metricDivider} />
-            <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Balance</Text>
-              <Text style={styles.metricValue}>{manual.globalBalance ?? 0} ml</Text>
-            </View>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.emptyCard}>
-          <Ionicons name="document-text-outline" size={28} color="#64748B" />
-          <Text style={styles.emptyTitle}>Aún no hay registros</Text>
-          <Text style={styles.emptyText}>Elige arriba cómo quieres registrar tu siguiente tratamiento.</Text>
-        </View>
-      )}
 
-      <View style={styles.quickRow}>
-        <Pressable style={styles.quickCard} onPress={() => router.push("/(tabs)/history")}>
-          <Ionicons name="time-outline" size={23} color="#334155" />
-          <Text style={styles.quickText}>Historial</Text>
-        </Pressable>
-        <Pressable style={styles.quickCard} onPress={() => router.push("/(tabs)/reports")}>
-          <Ionicons name="bar-chart-outline" size={23} color="#334155" />
-          <Text style={styles.quickText}>Reportes</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
+        {automatic ? (
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryTopRow}>
+              <View style={styles.summaryIcon}>
+                <Ionicons name="moon-outline" size={21} color="#1D4ED8" />
+              </View>
+              <View style={styles.summaryHeadingWrap}>
+                <Text style={styles.summaryType}>Automática · Pacifica</Text>
+                <Text style={styles.summaryDate}>
+                  {autoStartDate === autoEndDate ? autoStartDate : `${autoStartDate} → ${autoEndDate}`}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.metricsRow}>
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>UF total</Text>
+                <Text style={styles.metricValue}>
+                  {automatic.ultrafiltrationMl ?? "—"}
+                  {automatic.ultrafiltrationMl !== null && automatic.ultrafiltrationMl !== undefined ? " ml" : ""}
+                </Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Ciclos</Text>
+                <Text style={styles.metricValue}>{automatic.cycles ?? "—"}</Text>
+              </View>
+            </View>
+
+            {(automatic.startTime || automatic.endTime) && (
+              <Text style={styles.timeText}>
+                {automatic.startTime || "—"} → {automatic.endTime || "—"}
+              </Text>
+            )}
+          </View>
+        ) : manual ? (
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryTopRow}>
+              <View style={styles.summaryIcon}>
+                <Ionicons name="water-outline" size={21} color="#1D4ED8" />
+              </View>
+              <View style={styles.summaryHeadingWrap}>
+                <Text style={styles.summaryType}>Diálisis manual</Text>
+                <Text style={styles.summaryDate}>{manual.date}</Text>
+              </View>
+            </View>
+            <View style={styles.metricsRow}>
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Intercambios</Text>
+                <Text style={styles.metricValue}>{manualCount}/{manual.plannedExchanges ?? 4}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metric}>
+                <Text style={styles.metricLabel}>Balance</Text>
+                <Text style={styles.metricValue}>{manual.globalBalance ?? 0} ml</Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.emptyCard}>
+            <Ionicons name="document-text-outline" size={28} color="#64748B" />
+            <Text style={styles.emptyTitle}>Aún no hay registros</Text>
+            <Text style={styles.emptyText}>Elige arriba cómo quieres registrar tu siguiente tratamiento.</Text>
+          </View>
+        )}
+
+        <View style={styles.quickRow}>
+          <Pressable style={styles.quickCard} onPress={() => router.push("/(tabs)/history")}>
+            <Ionicons name="time-outline" size={23} color="#334155" />
+            <Text style={styles.quickText}>Historial</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => router.push("/(tabs)/reports")}>
+            <Ionicons name="bar-chart-outline" size={23} color="#334155" />
+            <Text style={styles.quickText}>Reportes</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
   container: { flex: 1, backgroundColor: "#F8FAFC" },
-  content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 42 },
-  headerRow: { flexDirection: "row", alignItems: "center", marginBottom: 28 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
+  headerRow: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
   brandIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: "#2563EB", alignItems: "center", justifyContent: "center", marginRight: 13 },
   headerText: { flex: 1 },
   title: { color: "#0F172A", fontSize: 28, fontWeight: "900" },
