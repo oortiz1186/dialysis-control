@@ -1,3 +1,4 @@
-# Expo HAS CHANGED
+# AGENTS
 
-Read the exact versioned docs at https://docs.expo.dev/versions/v54.0.0/ before writing any code.
+- El registro de diálisis es informativo y no sustituye indicaciones médicas.
+- Los datos reconocidos desde imágenes nunca deben guardarse sin una pantalla previa de revisión y confirmación del usuario.

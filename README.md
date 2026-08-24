@@ -1,50 +1,44 @@
-# Welcome to your Expo app 👋
+# Control DP
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil para registrar diálisis peritoneal manual y automática con Expo / React Native y SQLite local.
 
-## Get started
+## Interfaz
 
-1. Install dependencies
+La aplicación prioriza un uso diario simple:
 
-   ```bash
-   npm install
-   ```
+- **Inicio:** acceso directo a diálisis automática o manual y resumen del último registro.
+- **Automática:** fotos → revisión → confirmación y guardado.
+- **Manual:** creación rápida del día y registro de intercambios.
+- **Historial y reportes:** consulta de registros guardados.
 
-2. Start the app
+## Diálisis automática / Pacifica
 
-   ```bash
-   npx expo start
-   ```
+- Toma de fotografías con cámara.
+- Selección múltiple de fotos anteriores.
+- Recuperación de fecha EXIF cuando está disponible.
+- Fecha del archivo como respaldo.
+- Hasta 10 imágenes por sesión.
+- Fecha y hora de inicio/término.
+- Drenaje inicial `DREN (0)`.
+- Drenaje total `DREN TOT`.
+- UF total y UF por ciclo.
+- TP EST.
+- Datos adicionales opcionales: concentración, peso, presión, orina y observaciones.
+- Revisión obligatoria antes del guardado.
 
-In the output, you'll find options to open the app in a
+El reconocimiento automático de valores desde las fotografías se conectará a la pantalla de revisión y no guardará información sin confirmación del usuario.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Desarrollo
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## APK de prueba
 
-## Learn more
+```bash
+eas build -p android --profile preview
+```
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Rama de trabajo: `feat/android-ui-auto-dialysis`
